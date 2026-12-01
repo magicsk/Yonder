@@ -27,7 +27,6 @@ struct SettingsView: View {
 
 struct GeneralTab: View {
     @Bindable var model: AppModel
-    @State private var launchAtLogin = false
     private let sounds = ["Glass", "Tink", "Purr", "Blow", "Pop"]
 
     var body: some View {
@@ -45,8 +44,7 @@ struct GeneralTab: View {
                 .padding(.vertical, 4)
             }
             Section {
-                Toggle("Open at login", isOn: $launchAtLogin)
-                    .onChange(of: launchAtLogin) { _, enabled in model.launchAtLogin = enabled }
+                Toggle("Open at login", isOn: Binding { model.launchAtLogin } set: { model.setLaunchAtLogin($0) })
                 Toggle("Show minutes until the next break in the menu bar", isOn: $model.settings.showTimeInMenuBar)
             }
             Section {
@@ -65,7 +63,6 @@ struct GeneralTab: View {
             }
         }
         .formStyle(.grouped)
-        .onAppear { launchAtLogin = model.launchAtLogin }
     }
 }
 
