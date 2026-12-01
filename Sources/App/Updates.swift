@@ -39,6 +39,7 @@ final class Updates: NSObject, SPUStandardUserDriverDelegate {
 
     func setAutomaticallyChecks(_ enabled: Bool) {
         controller?.updater.automaticallyChecksForUpdates = enabled
+        automaticallyChecks = enabled // right away, so the toggle doesn't flick back until the observer's hop
     }
 
     func check() {

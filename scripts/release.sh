@@ -107,7 +107,7 @@ else
   RESULT=$(asc notarization submit --file "$OUT/notarize.zip" --wait --timeout 1h --output json 2>&1) || true
 fi
 if [[ "$RESULT" != *'"Accepted"'* ]]; then
-  ID=$(python3 -I -c 'import json, re, sys; t = sys.stdin.read(); m = re.search(r"[0-9a-f]{8}-[0-9a-f-]{27}", t); print(m.group(0) if m else "")' <<<"$RESULT")
+  ID=$(python3 -I -c 'import re, sys; t = sys.stdin.read(); m = re.search(r"[0-9a-f]{8}-[0-9a-f-]{27}", t); print(m.group(0) if m else "")' <<<"$RESULT")
   if [ -n "$ID" ]; then
     if [ -n "${NOTARY_PROFILE:-}" ]; then xcrun notarytool log "$ID" --keychain-profile "$NOTARY_PROFILE" || true
     else asc notarization log --id "$ID" --fetch --pretty || true; fi
