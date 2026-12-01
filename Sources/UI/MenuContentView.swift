@@ -10,6 +10,7 @@ struct MenuBarLabel: View {
         let text = [model.menuMinutes.map { "\($0)m" }, updates.waiting.map { _ in "↓" }].compactMap { $0 }
         if !text.isEmpty {
             Label(text.joined(separator: " "), systemImage: model.menuSymbol).labelStyle(.titleAndIcon)
+                .accessibilityLabel(updates.waiting == nil ? "Yonder" : "Yonder, update available")
         } else {
             Image(systemName: model.menuSymbol)
                 .accessibilityLabel("Yonder")

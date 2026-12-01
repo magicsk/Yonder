@@ -29,7 +29,7 @@ TAG="v$VERSION"
 [ -z "$(git status --porcelain)" ] || fail "commit or stash your changes first"
 [ "$(git branch --show-current)" = main ] || fail "release from main"
 [ "$(git rev-parse --is-shallow-repository)" = false ] || fail "shallow clone: the commit count (build number) is wrong"
-git fetch -q origin main
+git fetch -q --tags origin main
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || fail "push main first"
 BUILD=$(git rev-list --count HEAD)
 gh auth status >/dev/null 2>&1 || fail "gh isn't logged in"
@@ -45,6 +45,7 @@ fi
 # A published release for this version means it's time for a new version; a draft is a failed earlier run.
 if STATE=$(gh release view "$TAG" --repo "$REPO" --json isDraft -q .isDraft 2>/dev/null); then
   [ "$STATE" = true ] || fail "$TAG is already released: raise MARKETING_VERSION"
+  echo "==> Deleting the draft $TAG left by an earlier run"
   gh release delete "$TAG" --repo "$REPO" --yes
 fi
 REMOTE_TAG=$(git ls-remote --tags origin "refs/tags/$TAG" | cut -f1)
@@ -96,7 +97,14 @@ if [ -n "${NOTARY_PROFILE:-}" ]; then
 else
   RESULT=$(asc notarization submit --file "$OUT/notarize.zip" --wait --timeout 1h --output json)
 fi
-[[ "$RESULT" == *'"Accepted"'* ]] || fail "notarization wasn't accepted: $RESULT"
+if [[ "$RESULT" != *'"Accepted"'* ]]; then
+  ID=$(python3 -I -c 'import json, re, sys; t = sys.stdin.read(); m = re.search(r"[0-9a-f]{8}-[0-9a-f-]{27}", t); print(m.group(0) if m else "")' <<<"$RESULT")
+  if [ -n "$ID" ]; then
+    if [ -n "${NOTARY_PROFILE:-}" ]; then xcrun notarytool log "$ID" --keychain-profile "$NOTARY_PROFILE" || true
+    else asc notarization log --id "$ID" || true; fi
+  fi
+  fail "notarization wasn't accepted: $RESULT"
+fi
 xcrun stapler staple -q "$APP"
 spctl --assess --type execute --verbose=2 "$APP"
 
@@ -117,7 +125,7 @@ Ed25519PublicKey.from_public_bytes(base64.b64decode(key)).verify(base64.b64decod
 EOF
 
 # Release notes: the commit subjects since the previous release.
-PREVIOUS=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+PREVIOUS=$(git describe --tags --abbrev=0 --match 'v*' --exclude "$TAG" 2>/dev/null || true)
 NOTES=$(git log --no-merges --format='- %s' ${PREVIOUS:+"$PREVIOUS"..}HEAD)
 [ -n "$PREVIOUS" ] || NOTES="First release."
 
