@@ -9,7 +9,8 @@ final class Updates: NSObject, SPUStandardUserDriverDelegate {
     /// A scheduled check found this version while another app was in front: the menu offers it rather than a window
     /// that takes focus from whatever is being typed.
     private(set) var waiting: String?
-    /// Mirrors Sparkle's own state (key-value observed), so Settings stays in step with its update window.
+    /// Mirrors Sparkle's own state (key-value observed), so Settings stays in step with its update window. The
+    /// notifications can come off the main thread (a defaults change from another process), hence the hop.
     private(set) var canCheck = false
     private(set) var automaticallyChecks = false
     @ObservationIgnored private var controller: SPUStandardUpdaterController?
@@ -23,11 +24,13 @@ final class Updates: NSObject, SPUStandardUserDriverDelegate {
             startingUpdater: true, updaterDelegate: nil, userDriverDelegate: self)
         let updater = controller.updater
         observations = [
-            updater.observe(\.canCheckForUpdates, options: [.initial, .new]) { [weak self] updater, _ in
-                MainActor.assumeIsolated { self?.canCheck = updater.canCheckForUpdates }
+            updater.observe(\.canCheckForUpdates, options: [.initial, .new]) { [weak self] _, change in
+                guard let value = change.newValue else { return }
+                DispatchQueue.main.async { self?.canCheck = value }
             },
-            updater.observe(\.automaticallyChecksForUpdates, options: [.initial, .new]) { [weak self] updater, _ in
-                MainActor.assumeIsolated { self?.automaticallyChecks = updater.automaticallyChecksForUpdates }
+            updater.observe(\.automaticallyChecksForUpdates, options: [.initial, .new]) { [weak self] _, change in
+                guard let value = change.newValue else { return }
+                DispatchQueue.main.async { self?.automaticallyChecks = value }
             },
         ]
         self.controller = controller

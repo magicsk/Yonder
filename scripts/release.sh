@@ -86,7 +86,7 @@ xcodebuild -exportArchive -archivePath "$OUT/Yonder.xcarchive" -exportOptionsPli
 APP="$OUT/export/Yonder.app"
 codesign --verify --deep --strict "$APP"
 SIGNING=$(codesign -dv "$APP" 2>&1)
-[[ "$SIGNING" == *"(runtime)"* ]] || fail "the app lacks the hardened runtime"
+[[ "$(grep '^CodeDirectory' <<<"$SIGNING")" == *runtime* ]] || fail "the app lacks the hardened runtime"
 [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Contents/Info.plist")" = "$BUILD" ] || fail "wrong build number"
 
 # --- Notarize ----------------------------------------------------------------------------------------------------
@@ -160,5 +160,5 @@ xmllint --noout "$OUT/appcast.xml"
 echo "==> Publishing $TAG"
 gh release create "$TAG" "$ZIP" "$OUT/appcast.xml" --repo "$REPO" --target "$(git rev-parse HEAD)" \
   --title "Yonder $VERSION" --notes "$NOTES"
-git fetch -q origin --tags
+git fetch -q origin --tags || true
 echo "==> Done: https://github.com/$REPO/releases/tag/$TAG"
