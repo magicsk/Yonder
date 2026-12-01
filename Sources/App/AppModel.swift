@@ -203,17 +203,17 @@ final class AppModel {
         sound.play()
     }
 
-    var launchAtLogin: Bool {
-        get { SMAppService.mainApp.status == .enabled }
-        set { setLaunchAtLogin(newValue) }
-    }
+    /// Whether the app opens at login, as the system reports it. Stored, so Settings updates when the first launch
+    /// registers it after the window is already showing.
+    private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
 
-    private func setLaunchAtLogin(_ enabled: Bool) {
+    func setLaunchAtLogin(_ enabled: Bool) {
         do {
             if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            NSLog("Yonder: launch at login: \(error.localizedDescription)")
+            log.error("Launch at login: \(error.localizedDescription, privacy: .public)")
         }
+        launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 
     // MARK: - Status
