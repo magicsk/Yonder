@@ -4,11 +4,12 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Bindable var model: AppModel
+    let updates: Updates
     static let windowTitle = "Yonder Settings"
 
     var body: some View {
         TabView {
-            Tab("General", systemImage: "gearshape") { GeneralTab(model: model) }
+            Tab("General", systemImage: "gearshape") { GeneralTab(model: model, updates: updates) }
             Tab("Breaks", systemImage: "eye") { BreaksTab(model: model) }
             Tab("Pausing", systemImage: "moon") { PausingTab(model: model) }
         }
@@ -27,6 +28,7 @@ struct SettingsView: View {
 
 struct GeneralTab: View {
     @Bindable var model: AppModel
+    let updates: Updates
     private let sounds = ["Glass", "Tink", "Purr", "Blow", "Pop"]
 
     var body: some View {
@@ -60,6 +62,15 @@ struct GeneralTab: View {
             }
             Section {
                 LabeledContent("Version", value: Bundle.main.shortVersion)
+                if updates.enabled {
+                    Toggle("Check for updates automatically",
+                           isOn: Binding { updates.automaticallyChecks } set: { updates.automaticallyChecks = $0 })
+                    Button("Check for Updates…") { updates.check() }
+                }
+            } footer: {
+                if !updates.enabled {
+                    Text("Development builds don't update themselves.").foregroundStyle(.secondary)
+                }
             }
         }
         .formStyle(.grouped)

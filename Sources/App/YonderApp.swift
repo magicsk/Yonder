@@ -7,14 +7,14 @@ struct YonderApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContentView(model: delegate.model)
+            MenuContentView(model: delegate.model, updates: delegate.updates)
         } label: {
             MenuBarLabel(model: delegate.model)
         }
         .menuBarExtraStyle(.window)
 
         Window(SettingsView.windowTitle, id: "settings") {
-            SettingsView(model: delegate.model)
+            SettingsView(model: delegate.model, updates: delegate.updates)
         }
         .windowResizability(.contentSize)
         .restorationBehavior(.disabled)
@@ -25,12 +25,14 @@ struct YonderApp: App {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
+    let updates = Updates()
 
     static let isTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard !Self.isTesting else { return }
         model.start()
+        updates.start()
         #if DEBUG
         if let preview = UserDefaults.standard.string(forKey: "preview") { model.runPreview(preview) }
         #endif

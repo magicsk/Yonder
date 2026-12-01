@@ -17,6 +17,7 @@ struct MenuBarLabel: View {
 /// The popover under the menu bar icon.
 struct MenuContentView: View {
     let model: AppModel
+    let updates: Updates
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -85,6 +86,17 @@ struct MenuContentView: View {
             Label("Today: \(model.stats.taken) taken · \(model.stats.skipped) skipped", systemImage: "chart.bar")
                 .font(.callout)
                 .foregroundStyle(.secondary)
+
+            if let version = updates.waiting {
+                Button {
+                    updates.check()
+                } label: {
+                    Label("Yonder \(version) is available…", systemImage: "arrow.down.circle.fill")
+                        .font(.callout)
+                }
+                .buttonStyle(.borderless)
+                .tint(Palette.accent)
+            }
 
             Divider()
 

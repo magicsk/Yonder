@@ -17,8 +17,9 @@ import Testing
         model.settings.pausedApps = [.init(bundleID: "com.apple.Safari", name: "Safari")]
         model.settings.scheduleEnabled = true
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
-            try render(MenuContentView(model: model), appearance, directory.appending(path: "menu-\(name).png"))
-            try render(GeneralTab(model: model).frame(width: 500), appearance,
+            try render(MenuContentView(model: model, updates: Updates()), appearance,
+                       directory.appending(path: "menu-\(name).png"))
+            try render(GeneralTab(model: model, updates: Updates()).frame(width: 500), appearance,
                        directory.appending(path: "settings-general-\(name).png"))
             try render(BreaksTab(model: model).frame(width: 500, height: 900), appearance,
                        directory.appending(path: "settings-breaks-\(name).png"))
