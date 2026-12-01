@@ -114,6 +114,8 @@ struct BreakView: View {
                 }
                 .buttonStyle(.glass)
                 .controlSize(.large)
+                // Only the mouse's display holds key focus; the others' buttons must not look disabled.
+                .environment(\.controlActiveState, .key)
                 Text("esc to skip")
                     .font(.system(size: 11))
                     .foregroundStyle(.white.opacity(0.4))

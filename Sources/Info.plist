@@ -28,5 +28,11 @@
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>Look up. Look far. Rest your eyes.</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://github.com/magicsk/Yonder/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>YyzahFnJOAvcdZdhyRPJlkl8g+ceSHly4rtu+tpq+6U=</string>
 </dict>
 </plist>
