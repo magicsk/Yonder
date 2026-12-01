@@ -37,7 +37,9 @@ command -v xmllint >/dev/null || fail "xmllint is missing"
 python3 -I -c 'import cryptography' 2>/dev/null || fail "python3 needs the cryptography package"
 [ -r "$SPARKLE_KEY_FILE" ] || fail "missing Sparkle key: $SPARKLE_KEY_FILE"
 if [ -z "${NOTARY_PROFILE:-}" ]; then
-  asc auth status 2>/dev/null | grep -q '"credentials":\[{' || fail "asc isn't signed in (or set NOTARY_PROFILE)"
+  asc auth status --output json 2>/dev/null \
+    | python3 -I -c 'import json, sys; sys.exit(not json.load(sys.stdin).get("credentials"))' \
+    || fail "asc isn't signed in (or set NOTARY_PROFILE)"
 fi
 
 # A published release for this version means it's time for a new version; a draft is a failed earlier run.
@@ -48,10 +50,15 @@ fi
 REMOTE_TAG=$(git ls-remote --tags origin "refs/tags/$TAG" | cut -f1)
 [ -z "$REMOTE_TAG" ] || [ "$REMOTE_TAG" = "$(git rev-parse HEAD)" ] || fail "tag $TAG exists on another commit"
 
-# Sparkle only offers a higher build number than the one installed.
-LATEST_BUILD=$(curl -fsSL "https://github.com/$REPO/releases/latest/download/appcast.xml" 2>/dev/null \
-  | sed -n 's/.*<sparkle:version>\([0-9]*\)<\/sparkle:version>.*/\1/p' | head -1 || true)
-[ -z "$LATEST_BUILD" ] || [ "$BUILD" -gt "$LATEST_BUILD" ] || fail "build $BUILD isn't above the released $LATEST_BUILD"
+# Sparkle only offers a higher build number than the one installed: compare with the latest release's appcast. Once
+# a release exists, its build must be readable (a failed lookup must not wave a lower build through).
+LATEST_TAG=$(gh release list --repo "$REPO" --exclude-drafts --limit 1 --json tagName -q '.[0].tagName')
+if [ -n "$LATEST_TAG" ]; then
+  LATEST_BUILD=$(gh release download "$LATEST_TAG" --repo "$REPO" --pattern appcast.xml --output - \
+    | sed -n 's/.*<sparkle:version>\([0-9]*\)<\/sparkle:version>.*/\1/p' | head -1)
+  [ -n "$LATEST_BUILD" ] || fail "couldn't read the build number of $LATEST_TAG's appcast"
+  [ "$BUILD" -gt "$LATEST_BUILD" ] || fail "build $BUILD isn't above the released $LATEST_BUILD"
+fi
 
 # --- Build -------------------------------------------------------------------------------------------------------
 echo "==> Yonder $VERSION ($BUILD)"

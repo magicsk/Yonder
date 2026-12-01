@@ -15,8 +15,9 @@
   `TEST_RUNNER_YONDER_RENDER_DIR=<dir> xcodebuild … test` renders the menu and Settings tabs to PNGs.
 - Icon: `swift scripts/make_icon.swift` writes `Resources/AppIcon.icon` (layered Icon Composer document).
 - Releases: raise `MARKETING_VERSION` in `project.yml`, commit and push main, then `scripts/release.sh`. It archives,
-  exports with Developer ID, notarizes (App Store Connect key in `~/.asc/config.json`, or `NOTARY_PROFILE`), staples,
-  and publishes `Yonder-<version>.zip` plus `appcast.xml` as a GitHub release; the build number is the commit count.
+  exports with Developer ID, notarizes (with the `asc` CLI's signed-in App Store Connect key, or `NOTARY_PROFILE`),
+  staples, and publishes `Yonder-<version>.zip` plus `appcast.xml` as a GitHub release; the build number is the
+  commit count.
   Sparkle (`Sources/App/Updates.swift`) reads `releases/latest/download/appcast.xml`; debug builds never check. The
   EdDSA private key is in the login Keychain (account `eu.magicsk.yonder`) and `~/.asc/signing/yonder/`: losing it
   means installed copies can't verify updates anymore.
