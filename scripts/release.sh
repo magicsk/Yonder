@@ -53,7 +53,14 @@ REMOTE_TAG=$(git ls-remote --tags origin "refs/tags/$TAG" | cut -f1)
 
 # Sparkle only offers a higher build number than the one installed: compare with the latest release's appcast. Once
 # a release exists, its build must be readable (a failed lookup must not wave a lower build through).
-LATEST_TAG=$(gh release list --repo "$REPO" --exclude-drafts --limit 1 --json tagName -q '.[0].tagName')
+# GitHub's designated latest release is the one releases/latest/download (Sparkle's feed) serves; 404 means none yet.
+if LOOKUP=$(gh api "repos/$REPO/releases/latest" --jq .tag_name 2>&1); then
+  LATEST_TAG=$LOOKUP
+elif [[ "$LOOKUP" == *"HTTP 404"* ]]; then
+  LATEST_TAG=""
+else
+  fail "couldn't look up the latest release: $LOOKUP"
+fi
 if [ -n "$LATEST_TAG" ]; then
   LATEST_BUILD=$(gh release download "$LATEST_TAG" --repo "$REPO" --pattern appcast.xml --output - \
     | sed -n 's/.*<sparkle:version>\([0-9]*\)<\/sparkle:version>.*/\1/p' | head -1)
@@ -92,16 +99,18 @@ SIGNING=$(codesign -dv "$APP" 2>&1)
 # --- Notarize ----------------------------------------------------------------------------------------------------
 echo "==> Notarizing"
 ditto -c -k --keepParent "$APP" "$OUT/notarize.zip"
+# Both tools exit nonzero on a rejection: keep going to show Apple's log.
 if [ -n "${NOTARY_PROFILE:-}" ]; then
-  RESULT=$(xcrun notarytool submit "$OUT/notarize.zip" --keychain-profile "$NOTARY_PROFILE" --wait --output-format json)
+  RESULT=$(xcrun notarytool submit "$OUT/notarize.zip" --keychain-profile "$NOTARY_PROFILE" --wait \
+    --output-format json 2>&1) || true
 else
-  RESULT=$(asc notarization submit --file "$OUT/notarize.zip" --wait --timeout 1h --output json)
+  RESULT=$(asc notarization submit --file "$OUT/notarize.zip" --wait --timeout 1h --output json 2>&1) || true
 fi
 if [[ "$RESULT" != *'"Accepted"'* ]]; then
   ID=$(python3 -I -c 'import json, re, sys; t = sys.stdin.read(); m = re.search(r"[0-9a-f]{8}-[0-9a-f-]{27}", t); print(m.group(0) if m else "")' <<<"$RESULT")
   if [ -n "$ID" ]; then
     if [ -n "${NOTARY_PROFILE:-}" ]; then xcrun notarytool log "$ID" --keychain-profile "$NOTARY_PROFILE" || true
-    else asc notarization log --id "$ID" || true; fi
+    else asc notarization log --id "$ID" --fetch --pretty || true; fi
   fi
   fail "notarization wasn't accepted: $RESULT"
 fi
