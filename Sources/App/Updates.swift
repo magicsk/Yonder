@@ -9,25 +9,39 @@ final class Updates: NSObject, SPUStandardUserDriverDelegate {
     /// A scheduled check found this version while another app was in front: the menu offers it rather than a window
     /// that takes focus from whatever is being typed.
     private(set) var waiting: String?
+    /// Mirrors Sparkle's own state (key-value observed), so Settings stays in step with its update window.
+    private(set) var canCheck = false
+    private(set) var automaticallyChecks = false
     @ObservationIgnored private var controller: SPUStandardUpdaterController?
+    @ObservationIgnored private var observations: [NSKeyValueObservation] = []
 
     var enabled: Bool { controller != nil }
 
     func start() {
         #if !DEBUG
-        controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: self)
+        let controller = SPUStandardUpdaterController(
+            startingUpdater: true, updaterDelegate: nil, userDriverDelegate: self)
+        let updater = controller.updater
+        observations = [
+            updater.observe(\.canCheckForUpdates, options: [.initial, .new]) { [weak self] updater, _ in
+                MainActor.assumeIsolated { self?.canCheck = updater.canCheckForUpdates }
+            },
+            updater.observe(\.automaticallyChecksForUpdates, options: [.initial, .new]) { [weak self] updater, _ in
+                MainActor.assumeIsolated { self?.automaticallyChecks = updater.automaticallyChecksForUpdates }
+            },
+        ]
+        self.controller = controller
         #endif
+    }
+
+    func setAutomaticallyChecks(_ enabled: Bool) {
+        controller?.updater.automaticallyChecksForUpdates = enabled
     }
 
     func check() {
         // An agent app must come forward, or Sparkle's window opens behind the app in front.
         NSApp.activate()
         controller?.checkForUpdates(nil)
-    }
-
-    var automaticallyChecks: Bool {
-        get { controller?.updater.automaticallyChecksForUpdates ?? false }
-        set { controller?.updater.automaticallyChecksForUpdates = newValue }
     }
 
     // Gentle reminders (sparkle-project.org/documentation/gentle-reminders): Sparkle shows a scheduled update itself

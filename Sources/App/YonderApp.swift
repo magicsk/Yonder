@@ -9,7 +9,7 @@ struct YonderApp: App {
         MenuBarExtra {
             MenuContentView(model: delegate.model, updates: delegate.updates)
         } label: {
-            MenuBarLabel(model: delegate.model)
+            MenuBarLabel(model: delegate.model, updates: delegate.updates)
         }
         .menuBarExtraStyle(.window)
 

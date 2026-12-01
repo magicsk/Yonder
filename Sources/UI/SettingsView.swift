@@ -64,8 +64,9 @@ struct GeneralTab: View {
                 LabeledContent("Version", value: Bundle.main.shortVersion)
                 if updates.enabled {
                     Toggle("Check for updates automatically",
-                           isOn: Binding { updates.automaticallyChecks } set: { updates.automaticallyChecks = $0 })
+                           isOn: Binding { updates.automaticallyChecks } set: { updates.setAutomaticallyChecks($0) })
                     Button("Check for Updates…") { updates.check() }
+                        .disabled(!updates.canCheck)
                 }
             } footer: {
                 if !updates.enabled {

@@ -1,12 +1,15 @@
 import SwiftUI
 
-/// The menu bar icon, with the minutes left when the user turned that on.
+/// The menu bar icon, with the minutes left when the user turned that on, and an arrow while an update waits (found
+/// in the background, it's otherwise only offered inside the menu).
 struct MenuBarLabel: View {
     let model: AppModel
+    let updates: Updates
 
     var body: some View {
-        if let minutes = model.menuMinutes {
-            Label("\(minutes)m", systemImage: model.menuSymbol).labelStyle(.titleAndIcon)
+        let text = [model.menuMinutes.map { "\($0)m" }, updates.waiting.map { _ in "↓" }].compactMap { $0 }
+        if !text.isEmpty {
+            Label(text.joined(separator: " "), systemImage: model.menuSymbol).labelStyle(.titleAndIcon)
         } else {
             Image(systemName: model.menuSymbol)
                 .accessibilityLabel("Yonder")
@@ -96,6 +99,7 @@ struct MenuContentView: View {
                 }
                 .buttonStyle(.borderless)
                 .tint(Palette.accent)
+                .disabled(!updates.canCheck)
             }
 
             Divider()
